@@ -1,6 +1,5 @@
-# TODO: TensorBoardCallback(log_dir,hist_every=0) - SummaryWriter scalars per batch/epoch,
-#   parameter histograms every hist_every epochs, close writer on train end
 import logging
+from torch.utils.tensorboard import SummaryWriter
 
 class Callback:
     """Base class for callbacks that observe training events in one fold.
@@ -54,3 +53,28 @@ class PrintCallback(Callback):
         self.logger.info("Epoch %d/%d (%.1fs) | %s",epoch,trainer.epochs,elapsed,metrics)
         if is_best:
             self.logger.info("New best validation accuracy: %.4f",log["val_accuracy"])
+
+class TensorBoardCallback(Callback):
+    """Log batch loss, epoch metrics and weight histograms to TensorBoard.
+    
+    Args:
+        log_dir: Directory for TensorBoard event files.
+        hist_every: Record weight histograms per N epochs. Set to 0 to disable histogram.
+    """
+    def __init__(self,log_dir,hist_every=0):
+        self.writer=SummaryWriter(log_dir=str(log_dir))
+        self.hist_every=hist_every
+
+    def on_batch_end(self,trainer,epoch,batch_idx,loss):
+        step=(epoch-1)*trainer.len_epoch+batch_idx+1
+        self.writer.add_scalar("batch/loss",loss,step)
+
+    def on_epoch_end(self,trainer,epoch,log,elapsed,is_best):
+        for name,value in log.items():
+            self.writer.add_scalar(f"epoch/{name}",value,epoch)
+        if self.hist_every>0 and epoch % self.hist_every==0:
+            for name,param in trainer.model.named_parameters():
+                self.writer.add_histogram(f"weights/{name}",param.detach(),epoch)
+
+    def on_train_end(self,trainer):
+        self.writer.close()

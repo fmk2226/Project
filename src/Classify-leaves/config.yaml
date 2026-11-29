@@ -24,4 +24,7 @@ lr_scheduler:
 
 trainer:
     epochs: 50                  # --epochs overrides this value
-    save_dir: saved/model_weights
+    save_dir: saved/model_weights/run1
+
+tensorboard:
+    hist_every: 5
