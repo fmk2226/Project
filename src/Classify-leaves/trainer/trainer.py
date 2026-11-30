@@ -132,9 +132,6 @@ class Trainer:
                     self.valid_metrics.update(met.__name__,met(y_hat,y),n)
         return self.valid_metrics.result()
 
-    def _progress(self,batch_idx):
-        pass
-
     def _save_checkpoint(self,epoch,save_best=False):
         """ Save the training state to checkpoint-last.pth, and to model_best.pth if save_best is True.
         

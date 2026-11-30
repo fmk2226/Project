@@ -7,7 +7,7 @@ from model.model import LeafNet
 
 ROOT=Path(__file__).resolve().parent
 DATA_DIR=ROOT.parents[1]/'data'/'classify_leaves'
-MODEL_DIR=ROOT/'saved'/'model_weights'
+MODEL_DIR=ROOT/'saved'/'model_weights'/'run1'
 OUTPUT_DIR=ROOT/'saved'/'submissions'
 
 MODEL_NAMES=['resnet50d','seresnext50_32x4d']
@@ -17,7 +17,7 @@ config={
     'check_points':[str(MODEL_DIR/model/f'fold{f}'/'model_best.pth') for model in MODEL_NAMES for f in FOLDS],
     'data_loader':{'csv_file':str(DATA_DIR/'test.csv'),'data_dir':str(DATA_DIR),
                    'batch_size':512,'num_workers':8,'Training':False},
-    'submission_path':str(OUTPUT_DIR/'submission.csv')
+    'submission_path':str(OUTPUT_DIR/'submission_run1_resnet50d.csv')
 }
 
 def load_model(checkpoint_path,device):
@@ -38,7 +38,6 @@ def load_model(checkpoint_path,device):
     model.to(device)
     model.eval()
     return model,checkpoint['label_to_id']
-
 
 def main(config):
     device=torch.device('cuda')
