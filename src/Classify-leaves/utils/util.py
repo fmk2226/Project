@@ -2,6 +2,7 @@ import pandas as pd
 import random
 import numpy as np
 import torch
+import torch.distributed
 
 def set_seed(seed):
     """ Seed everything random, numpy and torch for reproducible runs
@@ -54,6 +55,22 @@ class MetricTracker:
         self._data.loc[key,'total']+=value*n
         self._data.loc[key,'counts']+=n
         self._data.loc[key,'average']=self._data.loc[key,'total']/self._data.loc[key,'counts']
+
+    def all_reduce(self,device):
+        """ Sum totals and counts over all DDP processes, so every rank holds the global averages.
+        No-op when not distributed.
+
+        Args:
+            device: Device of this process; NCCL requires the tensor to be on the GPU.
+        """
+        if not (torch.distributed.is_initialized() and torch.distributed.get_world_size()>1):
+            return
+        stats=torch.tensor(self._data[['total','counts']].to_numpy(dtype=np.float64),device=device).contiguous()
+        torch.distributed.all_reduce(stats,op=torch.distributed.ReduceOp.SUM)
+        stats=stats.cpu().numpy()
+        self._data['total']=stats[:,0]
+        self._data['counts']=stats[:,1]
+        self._data['average']=self._data['total']/self._data['counts']
 
     def avg(self,key):
         """ Return the average of a metric

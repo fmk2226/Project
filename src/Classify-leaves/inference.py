@@ -7,7 +7,7 @@ from model.model import LeafNet
 
 ROOT=Path(__file__).resolve().parent
 DATA_DIR=ROOT.parents[1]/'data'/'classify_leaves'
-MODEL_DIR=ROOT/'saved'/'model_weights'/'run1'
+MODEL_DIR=ROOT/'saved'/'model_weights'/'run2'
 OUTPUT_DIR=ROOT/'saved'/'submissions'
 
 MODEL_NAMES=['resnet50d','seresnext50_32x4d']

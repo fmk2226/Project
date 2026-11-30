@@ -1,5 +1,6 @@
 import logging
 from torch.utils.tensorboard import SummaryWriter
+from utils import unwrap_model
 
 class Callback:
     """Base class for callbacks that observe training events in one fold.
@@ -73,7 +74,7 @@ class TensorBoardCallback(Callback):
         for name,value in log.items():
             self.writer.add_scalar(f"epoch/{name}",value,epoch)
         if self.hist_every>0 and epoch % self.hist_every==0:
-            for name,param in trainer.model.named_parameters():
+            for name,param in unwrap_model(trainer.model).named_parameters():
                 self.writer.add_histogram(f"weights/{name}",param.detach(),epoch)
 
     def on_train_end(self,trainer):

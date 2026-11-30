@@ -1,15 +1,18 @@
 import numpy as np
 import torch
-from torch import nn
-from utils import inf_loop,MetricTracker
+from torch.utils.data import DistributedSampler
+from utils import inf_loop,MetricTracker,is_main_process,unwrap_model,broadcast_buffers
 from pathlib import Path
 import time
 
 class Trainer:
     """ Trainer Class
 
+    In DDP training, every process builds its own Trainer. Metrics are averaged over all processes
+    at the end of each epoch, and only rank 0 saves checkpoints.
+
     Args:
-        model: PyTorch model to train.
+        model: PyTorch model to train, optionally wrapped in DistributedDataParallel.
         criterion: Loss function.
         metric_ftns: Named metric functions, such as accuracy & top k accuracy.
         optimizer: Initialized optimizer for the model.
@@ -19,7 +22,7 @@ class Trainer:
         valid_data_loader: Optional validation DataLoader.
         lr_scheduler: Optional learning-rate scheduler.
         len_epoch: Batches per epoch. Defaults to len(data_loader); when specified, the loader is wrapped in an endless iterator.
-        callbacks: Optional sequence of callbacks notified.
+        callbacks: Optional sequence of callbacks notified. In DDP training, pass them on rank 0 only.
 
     Attributes:
         epochs: Total training epochs.
@@ -45,6 +48,8 @@ class Trainer:
         self.device=device
         self.data_loader=data_loader
         self.label_to_id=data_loader.label_to_id
+        sampler=getattr(data_loader,'sampler',None)
+        self.train_sampler=sampler if isinstance(sampler,DistributedSampler) else None
         if len_epoch is None:
             self.len_epoch=len(self.data_loader)
         else:
@@ -61,7 +66,8 @@ class Trainer:
 
         self.best_acc=0.0
         self.checkpoint_dir=Path(config['trainer']['save_dir'])
-        self.checkpoint_dir.mkdir(parents=True,exist_ok=True)
+        if is_main_process():
+            self.checkpoint_dir.mkdir(parents=True,exist_ok=True)
         # TODO: AMP - create self.scaler=torch.amp.GradScaler('cuda') here
         
         self.callbacks=list(callbacks or [])
@@ -83,6 +89,9 @@ class Trainer:
         """
         self.model.train()
         self.train_metrics.reset()
+        if self.train_sampler is not None:
+            # reshuffle the data split across processes differently every epoch
+            self.train_sampler.set_epoch(epoch)
         for batch_idx,(X,y) in enumerate(self.data_loader):
             X,y=X.to(self.device),y.to(self.device)
             self.optimizer.zero_grad()
@@ -100,6 +109,7 @@ class Trainer:
             self._notify("on_batch_end",epoch=epoch,batch_idx=batch_idx,loss=loss.item())   
             if batch_idx+1==self.len_epoch:
                 break
+        self.train_metrics.all_reduce(self.device)
         log=self.train_metrics.result()
         if self.do_validation:
             val_log=self._valid_epoch(epoch)
@@ -119,17 +129,24 @@ class Trainer:
         Returns:
             A dict of average validation loss and metrics.
         """
-        self.model.eval()
+        # Without SyncBatchNorm, each rank's BN running statistics diverge after the last training batch.
+        # Use rank 0's buffers on every rank, so the validation shards all evaluate the model rank 0 saves.
+        broadcast_buffers(self.model,src=0)
+        # Bypass the DDP wrapper: ranks may get different numbers of validation batches,
+        # and DDP's forward can run collectives (buffer broadcast) that would then hang
+        model=unwrap_model(self.model)
+        model.eval()
         self.valid_metrics.reset()
         with torch.no_grad():
             for batch_idx,(X,y) in enumerate(self.valid_data_loader):
                 X,y=X.to(self.device),y.to(self.device)
-                y_hat=self.model(X)
+                y_hat=model(X)
                 loss=self.criterion(y_hat,y)
                 n=X.shape[0]
                 self.valid_metrics.update('loss',loss.item(),n)
                 for met in self.metric_ftns:
                     self.valid_metrics.update(met.__name__,met(y_hat,y),n)
+        self.valid_metrics.all_reduce(self.device)
         return self.valid_metrics.result()
 
     def _save_checkpoint(self,epoch,save_best=False):
@@ -139,8 +156,10 @@ class Trainer:
             epoch: Current epoch number.
             save_best: Whether this epoch has the best validation accuracy so far.
         """
-        #Unwrap DataParallel to save weights without the "module." prefix
-        model=self.model.module if isinstance(self.model,nn.DataParallel) else self.model
+        if not is_main_process():
+            return
+        #Unwrap DistributedDataParallel to save weights without the "module." prefix
+        model=unwrap_model(self.model)
         state={
             'epoch':epoch,
             'state_dict':model.state_dict(),

@@ -1,5 +1,6 @@
 import yaml
 from pathlib import Path
+from utils import is_main_process
 
 ROOT=Path(__file__).resolve().parent
 
@@ -27,12 +28,13 @@ def load_config(args):
     for key in ('csv_file','data_dir'):
         config['data_loader'][key]=str((ROOT/config['data_loader'][key]).resolve())
     save_dir=(ROOT/config['trainer']['save_dir']/config['arch']['model_name']).resolve()
-    save_dir.mkdir(parents=True,exist_ok=True)
     config['trainer']['save_dir']=str(save_dir)
 
-    # save a copy of the config for reproducibility
-    with open(save_dir/'config.yaml','w',encoding='utf-8') as f:
-        yaml.safe_dump(config,f,sort_keys=False,allow_unicode=True)
+    # save a copy of the config for reproducibility, from rank 0 only in DDP training
+    if is_main_process():
+        save_dir.mkdir(parents=True,exist_ok=True)
+        with open(save_dir/'config.yaml','w',encoding='utf-8') as f:
+            yaml.safe_dump(config,f,sort_keys=False,allow_unicode=True)
     return config
 
 def init_obj(config,name,module,*args,**kwargs):

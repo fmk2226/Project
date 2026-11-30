@@ -8,9 +8,9 @@ arch:
 data_loader:
     csv_file: ../../data/classify_leaves/train.csv      #relative to this project's folder
     data_dir: ../../data/classify_leaves
-    batch_size: 64
+    batch_size: 63 # global batch size: 3 GPUs x 128
     n_splits: 5                 # train.py trains the model on fold[0] to fold[n_splits-1]
-    num_workers: 8
+    num_workers: 24              # data loading workers per DDP process
 
 optimizer:
     type: AdamW
@@ -24,7 +24,10 @@ lr_scheduler:
 
 trainer:
     epochs: 50                  # --epochs overrides this value
-    save_dir: saved/model_weights/run1
+    save_dir: saved/model_weights/run2
+
+distributed:                    # launch with: torchrun --nproc_per_node=<num_gpus> train.py
+    sync_bn: False              # convert BatchNorm to SyncBatchNorm to compute statistics over all GPUs
 
 tensorboard:
     hist_every: 5
