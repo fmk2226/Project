@@ -13,7 +13,7 @@ def transform_train():
         transforms.Resize((320,320)),
         transforms.RandomHorizontalFlip(p=0.5),
         transforms.RandomVerticalFlip(p=0.5),
-        transforms.RandomRotation(180),  #leaves can occur at any position
+        transforms.RandomApply([transforms.RandomRotation(180)],p=0.7),     #leaves can occur at any position
         transforms.RandomApply([transforms.ColorJitter(brightness=0.2,contrast=0.2)],p=0.5),
         transforms.RandomApply([transforms.RandomAffine(degrees=0,translate=(0.25,0.25),scale=(0.9,1.1))],p=0.5),
         transforms.ToTensor(),
