@@ -127,8 +127,8 @@ class Trainer:
                 loss=self.criterion(y_hat,y)
                 n=X.shape[0]
                 self.valid_metrics.update('loss',loss.item(),n)
-                for met in self.metric_ftns:
-                    self.valid_metrics.update(met.__name__,met(y_hat,y),n)
+                for metric in self.metric_ftns:
+                    self.valid_metrics.update(metric.__name__,metric(y_hat,y),n)
         return self.valid_metrics.result()
 
     def _save_checkpoint(self,epoch,save_best=False):
