@@ -8,6 +8,7 @@ from torch import nn
 from pathlib import Path
 import logging
 
+from data_loader.transforms import build_transform
 from data_loader.data_loaders import LeafDataLoader
 from model.model import LeafNet
 from trainer import Trainer,accuracy,top_k_acc
@@ -37,7 +38,9 @@ def train_fold(config,fold):
     device_ids=list(range(torch.cuda.device_count()))
     device=torch.device('cuda',device_ids[0])
 
-    data_loader=LeafDataLoader(**fold_config['data_loader'],seed=config['seed'])
+    train_transform=build_transform(fold_config['transforms'],train=True)
+    test_transform=build_transform(fold_config['transforms'],train=False)
+    data_loader=LeafDataLoader(**fold_config['data_loader'],train_transform=train_transform,test_transform=test_transform,seed=config['seed'])
     valid_data_loader=data_loader.split_validation()
 
     model=LeafNet(**config['arch']).to(device)

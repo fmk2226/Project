@@ -2,6 +2,7 @@ import torch
 import pandas as pd
 from pathlib import Path
 
+from data_loader.transforms import build_transform
 from data_loader.data_loaders import LeafDataLoader
 from model.model import LeafNet
 
@@ -10,7 +11,7 @@ DATA_DIR=ROOT.parents[1]/'data'/'classify_leaves'
 MODEL_DIR=ROOT/'saved'/'model_weights'
 OUTPUT_DIR=ROOT/'saved'/'submissions'
 
-RUN='run2'
+RUN='run1'
 MODEL_NAMES=['resnet50d','seresnext50_32x4d']
 FOLDS=[0,1,2,3,4]
 
@@ -31,6 +32,7 @@ def load_model(checkpoint_path,device):
     Returns:
         model: Loaded model in evaluation mode.
         label_to_id: Mapping from class labels to IDs.
+        transforms: Data augmentation from checkpoint
     """
     checkpoint=torch.load(checkpoint_path,map_location=device)
     # Load the model architecture from training, while skip downloading ImageNet weights
@@ -38,18 +40,18 @@ def load_model(checkpoint_path,device):
     model.load_state_dict(checkpoint['state_dict'])
     model.to(device)
     model.eval()
-    return model,checkpoint['label_to_id']
+    return model,checkpoint['label_to_id'],checkpoint['config']['transforms']
 
 def main(config):
     device=torch.device('cuda')
-    models,label_to_id=[],None
+    models,label_to_id,transforms_config=[],None,None
     for path in config['check_points']:
-        model,mapping=load_model(path,device)
+        model,mapping,transforms_config=load_model(path,device)
         models.append(model)
         label_to_id=mapping
 
     id_to_label={idx:label for label,idx in label_to_id.items()}
-    data_loader=LeafDataLoader(**config['data_loader'])
+    data_loader=LeafDataLoader(**config['data_loader'],test_transform=build_transform(transforms_config,train=False))
 
     preds=[]
     for X in data_loader:

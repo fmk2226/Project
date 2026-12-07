@@ -1,3 +1,4 @@
+import timm
 import yaml
 from pathlib import Path
 from datetime import datetime
@@ -28,15 +29,24 @@ def load_config(args):
     if args.run is not None:
         config['trainer']['run']=args.run
 
+    # Set training folds to all available folds if not specified
     folds=config['trainer'].get('folds')
     if folds is None:
         folds=list(range(config['data_loader']['n_splits']))
     config['trainer']['folds']=folds
 
+    # Generate a timestamp-based run ID if not specified
     run=config['trainer'].get('run')
     if run is None:
         run=datetime.now().strftime('%m%d_%H%M%S')
     config['trainer']['run']=str(run)
+
+    # Retrieve data transformation configuration
+    transforms_config=config['transforms']
+    # get normalization from timm if config['transforms']['normalize'] is null
+    if transforms_config.get('normalize') is None:
+        pretrained_cfg=timm.get_pretrained_cfg(config['arch']['model_name'])
+        transforms_config['normalize']={'mean':list(pretrained_cfg.mean),'std':list(pretrained_cfg.std)}
 
     # prepare the save folder and update paths in the config
     for key in ('csv_file','data_dir'):
