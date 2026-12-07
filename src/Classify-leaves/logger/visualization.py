@@ -68,6 +68,7 @@ class TensorBoardCallback(Callback):
     def on_batch_end(self,trainer,epoch,batch_idx,loss):
         step=(epoch-1)*trainer.len_epoch+batch_idx+1
         self.writer.add_scalar("batch/loss",loss,step)
+        self.writer.add_scalar("batch/lr",trainer.optimizer.param_groups[0]['lr'],step)
 
     def on_epoch_end(self,trainer,epoch,log,elapsed,is_best):
         for name,value in log.items():

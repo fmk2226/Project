@@ -17,7 +17,7 @@ class Trainer:
         device: CUDA device for training.
         data_loader: Training DataLoader.
         valid_data_loader: Optional validation DataLoader.
-        lr_scheduler: Optional learning-rate scheduler.
+        lr_scheduler: Optional learning-rate scheduler, stepped after every batch.
         len_epoch: Batches per epoch. Defaults to len(data_loader); when specified, the loader is wrapped in an endless iterator.
         callbacks: Optional sequence of callbacks notified.
 
@@ -93,6 +93,8 @@ class Trainer:
             loss=self.criterion(y_hat,y)
             loss.backward()
             self.optimizer.step()
+            if self.lr_scheduler is not None:
+                self.lr_scheduler.step()        #per-batch schedule
             n=X.shape[0]
             self.train_metrics.update('loss',loss.item(),n)
             for met in self.metric_ftns:
@@ -104,10 +106,6 @@ class Trainer:
         if self.do_validation:
             val_log=self._valid_epoch(epoch)
             log.update(**{'val_'+k:v for k,v in val_log.items()})
-        # TODO: warmup + per-batch cosine - move scheduler step into the batch loop
-        #   (e.g. timm CosineLRScheduler: step_update(num_updates) per batch instead of step() per epoch)
-        if self.lr_scheduler is not None:
-            self.lr_scheduler.step()
         return log
 
     def _valid_epoch(self,epoch):

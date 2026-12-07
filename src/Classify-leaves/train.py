@@ -45,7 +45,7 @@ def train_fold(config,fold):
         model=nn.DataParallel(model,device_ids=device_ids)
     criterion=nn.CrossEntropyLoss()
     optimizer=init_obj(config,'optimizer',torch.optim,model.parameters())
-    lr_scheduler=init_obj(config,'lr_scheduler',torch.optim.lr_scheduler,optimizer,T_max=config['trainer']['epochs'])
+    lr_scheduler=init_obj(config,'lr_scheduler',torch.optim.lr_scheduler,optimizer,T_max=config['trainer']['epochs']*len(data_loader))
 
     callbacks=[PrintCallback(),TensorBoardCallback(Path(fold_config['trainer']['save_dir'])/"tensorboard",hist_every=fold_config["tensorboard"]["hist_every"])]
 
