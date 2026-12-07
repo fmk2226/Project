@@ -9,7 +9,7 @@ data_loader:
     csv_file: ../../data/classify_leaves/train.csv      #relative to this project's folder
     data_dir: ../../data/classify_leaves
     batch_size: 64
-    n_splits: 5                 # train.py trains the model on fold[0] to fold[n_splits-1]
+    n_splits: 5                 # split the dataset to n_splits folds to do k-fold validation
     num_workers: 8
 
 optimizer:
@@ -24,6 +24,7 @@ lr_scheduler:
 
 trainer:
     epochs: 50                  # --epochs overrides this value
+    folds: [0,1,2,3,4]          # validation folds for this run, --folds overrides this value
     save_dir: saved/model_weights/run1
 
 tensorboard:

@@ -55,14 +55,12 @@ def train_fold(config,fold):
 
 def main(config):
     torch.backends.cudnn.benchmark=True
-    model_name,n_splits=config['arch']['model_name'],config['data_loader']['n_splits']
+    model_name,folds=config['arch']['model_name'],config['trainer']['folds']
 
-    best_accs=[]
-    for fold in range(n_splits):
-        best_accs.append(train_fold(config,fold))
+    best_accs=[train_fold(config,fold) for fold in folds]
 
-    print(f"===== {model_name} {n_splits}-fold summary =====")
-    for fold,acc in enumerate(best_accs):
+    print(f"===== {model_name} folds {folds} summary =====")
+    for fold,acc in zip(folds,best_accs):
         print(f"    fold {fold}: {acc:.4f}")
     print(f"    mean  : {sum(best_accs)/len(best_accs):.4f}")
 
@@ -72,5 +70,6 @@ if __name__=='__main__':
     parser.add_argument('--arch',help='timm model name, overrides arch.model_name')
     parser.add_argument('--lr',type=float,help='overrides optimizer.args.lr')
     parser.add_argument('--epochs',type=int,help='overrides trainer.epochs')
+    parser.add_argument('--folds',type=int,nargs='+',help='validation folds for this run, overrides trainer.folds')
     args=parser.parse_args()
     main(load_config(args))

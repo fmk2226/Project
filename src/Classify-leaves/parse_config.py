@@ -22,6 +22,13 @@ def load_config(args):
         config['optimizer']['args']['lr']=args.lr
     if args.epochs is not None:
         config['trainer']['epochs']=args.epochs
+    if args.folds is not None:
+        config['trainer']['folds']=args.folds
+
+    folds=config['trainer'].get('folds')
+    if folds is None:
+        folds=list(range(config['data_loader']['n_splits']))
+    config['trainer']['folds']=folds
 
     # prepare the save folder and update paths in the config
     for key in ('csv_file','data_dir'):
