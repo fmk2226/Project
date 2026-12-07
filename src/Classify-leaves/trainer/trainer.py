@@ -13,7 +13,7 @@ class Trainer:
         criterion: Loss function.
         metric_ftns: Named metric functions, such as accuracy & top k accuracy.
         optimizer: Initialized optimizer for the model.
-        config: config.json.
+        config: config.yaml.
         device: CUDA device for training.
         data_loader: Training DataLoader.
         valid_data_loader: Optional validation DataLoader.
