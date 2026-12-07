@@ -25,7 +25,8 @@ lr_scheduler:
 trainer:
     epochs: 50                  # --epochs overrides this value
     folds: [0,1,2,3,4]          # validation folds for this run, --folds overrides this value
-    save_dir: saved/model_weights/run1
+    save_dir: saved/model_weights
+    run: run2
 
 tensorboard:
     hist_every: 5

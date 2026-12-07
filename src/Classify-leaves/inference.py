@@ -7,17 +7,18 @@ from model.model import LeafNet
 
 ROOT=Path(__file__).resolve().parent
 DATA_DIR=ROOT.parents[1]/'data'/'classify_leaves'
-MODEL_DIR=ROOT/'saved'/'model_weights'/'run1'
+MODEL_DIR=ROOT/'saved'/'model_weights'
 OUTPUT_DIR=ROOT/'saved'/'submissions'
 
+RUN='run2'
 MODEL_NAMES=['resnet50d','seresnext50_32x4d']
 FOLDS=[0,1,2,3,4]
 
 config={
-    'check_points':[str(MODEL_DIR/model/f'fold{f}'/'model_best.pth') for model in MODEL_NAMES for f in FOLDS],
+    'check_points':[str(MODEL_DIR/RUN/model/f'fold{f}'/'model_best.pth') for model in MODEL_NAMES for f in FOLDS],
     'data_loader':{'csv_file':str(DATA_DIR/'test.csv'),'data_dir':str(DATA_DIR),
                    'batch_size':512,'num_workers':8,'Training':False},
-    'submission_path':str(OUTPUT_DIR/'submission_run1_resnet50d.csv')
+    'submission_path':str(OUTPUT_DIR/f'submission_{RUN}.csv')
 }
 
 def load_model(checkpoint_path,device):

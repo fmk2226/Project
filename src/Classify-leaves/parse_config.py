@@ -1,5 +1,6 @@
 import yaml
 from pathlib import Path
+from datetime import datetime
 
 ROOT=Path(__file__).resolve().parent
 
@@ -24,16 +25,23 @@ def load_config(args):
         config['trainer']['epochs']=args.epochs
     if args.folds is not None:
         config['trainer']['folds']=args.folds
+    if args.run is not None:
+        config['trainer']['run']=args.run
 
     folds=config['trainer'].get('folds')
     if folds is None:
         folds=list(range(config['data_loader']['n_splits']))
     config['trainer']['folds']=folds
 
+    run=config['trainer'].get('run')
+    if run is None:
+        run=datetime.now().strftime('%m%d_%H%M%S')
+    config['trainer']['run']=str(run)
+
     # prepare the save folder and update paths in the config
     for key in ('csv_file','data_dir'):
         config['data_loader'][key]=str((ROOT/config['data_loader'][key]).resolve())
-    save_dir=(ROOT/config['trainer']['save_dir']/config['arch']['model_name']).resolve()
+    save_dir=(ROOT/config['trainer']['save_dir']/config['trainer']['run']/config['arch']['model_name']).resolve()
     save_dir.mkdir(parents=True,exist_ok=True)
     config['trainer']['save_dir']=str(save_dir)
 

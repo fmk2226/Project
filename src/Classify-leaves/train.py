@@ -71,5 +71,6 @@ if __name__=='__main__':
     parser.add_argument('--lr',type=float,help='overrides optimizer.args.lr')
     parser.add_argument('--epochs',type=int,help='overrides trainer.epochs')
     parser.add_argument('--folds',type=int,nargs='+',help='validation folds for this run, overrides trainer.folds')
+    parser.add_argument('--run',help='run folder name under trainer.save_dir, overrides trainer.run')
     args=parser.parse_args()
     main(load_config(args))
