@@ -96,10 +96,11 @@ class Trainer:
             if self.lr_scheduler is not None:
                 self.lr_scheduler.step()        #per-batch schedule
             n=X.shape[0]
-            self.train_metrics.update('loss',loss.item(),n)
-            for met in self.metric_ftns:
-                self.train_metrics.update(met.__name__,met(y_hat,y),n)
-            self._notify("on_batch_end",epoch=epoch,batch_idx=batch_idx,loss=loss.item())   
+            loss_value=loss.item()
+            self.train_metrics.update('loss',loss_value,n)
+            for metric in self.metric_ftns:
+                self.train_metrics.update(metric.__name__,metric(y_hat,y),n)
+            self._notify("on_batch_end",epoch=epoch,batch_idx=batch_idx,loss=loss_value)
             if batch_idx+1==self.len_epoch:
                 break
         log=self.train_metrics.result()
