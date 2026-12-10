@@ -26,6 +26,8 @@ def load_config(args):
         config['trainer']['epochs']=args.epochs
     if args.folds is not None:
         config['trainer']['folds']=args.folds
+    if args.amp is not None:
+        config['trainer']['amp']=args.amp
     if args.run is not None:
         config['trainer']['run']=args.run
 

@@ -38,7 +38,7 @@ def load_model(checkpoint_path,device):
     # Load the model architecture from training, while skip downloading ImageNet weights
     model=LeafNet(**{**checkpoint['config']['arch'],'pretrained':False})
     model.load_state_dict(checkpoint['state_dict'])
-    model.to(device)
+    model.to(device,memory_format=torch.channels_last)
     model.eval()
     return model,checkpoint['label_to_id'],checkpoint['config']['transforms']
 
@@ -56,10 +56,11 @@ def main(config):
     preds=[]
     for X in data_loader:
         with torch.no_grad():
-            X=X.to(device)
-            y=[model(X) for model in models]
+            X=X.to(device,memory_format=torch.channels_last)
+            with torch.autocast('cuda',dtype=torch.bfloat16):
+                y=[model(X) for model in models]
             # calculate the average probability from logits
-            probs=sum(torch.softmax(logit,dim=1) for logit in y)/len(models)
+            probs=sum(torch.softmax(logit.float(),dim=1) for logit in y)/len(models)
             preds.extend(probs.argmax(dim=1).tolist())
 
     submission=pd.read_csv(config['data_loader']['csv_file'])

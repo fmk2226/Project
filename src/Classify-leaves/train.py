@@ -43,7 +43,8 @@ def train_fold(config,fold):
     data_loader=LeafDataLoader(**fold_config['data_loader'],train_transform=train_transform,test_transform=test_transform,seed=config['seed'])
     valid_data_loader=data_loader.split_validation()
 
-    model=LeafNet(**config['arch']).to(device)
+    replica_bf16=len(device_ids)>1 and config['trainer']['amp']
+    model=LeafNet(**config['arch'],replica_bf16=replica_bf16).to(device)
     if len(device_ids)>1:
         model=nn.DataParallel(model,device_ids=device_ids)
     criterion=nn.CrossEntropyLoss()
@@ -74,6 +75,7 @@ if __name__=='__main__':
     parser.add_argument('--lr',type=float,help='overrides optimizer.args.lr')
     parser.add_argument('--epochs',type=int,help='overrides trainer.epochs')
     parser.add_argument('--folds',type=int,nargs='+',help='validation folds for this run, overrides trainer.folds')
+    parser.add_argument('--amp',action=argparse.BooleanOptionalAction,default=None,help='Whether to use automatic mixed precision, overrides trainer.amp')
     parser.add_argument('--run',help='run folder name under trainer.save_dir, overrides trainer.run')
     args=parser.parse_args()
     main(load_config(args))

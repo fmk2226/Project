@@ -37,8 +37,10 @@ lr_scheduler:
 trainer:
     epochs: 50                  # --epochs overrides this value
     folds: [0,1,2,3,4]          # validation folds for this run, --folds overrides this value
+    amp: True
+    channels_last: True
     save_dir: saved/model_weights
-    run: run1
+    run: run1                   # name for current run, --run overrides this value
 
 tensorboard:
     hist_every: 5

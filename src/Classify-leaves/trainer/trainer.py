@@ -62,7 +62,10 @@ class Trainer:
         self.best_acc=0.0
         self.checkpoint_dir=Path(config['trainer']['save_dir'])
         self.checkpoint_dir.mkdir(parents=True,exist_ok=True)
-        # TODO: AMP - create self.scaler=torch.amp.GradScaler('cuda') here
+
+        self.amp=config['trainer']['amp']
+        self.memory_format=torch.channels_last if config['trainer']['channels_last'] else torch.contiguous_format
+        self.model.to(memory_format=self.memory_format)
         
         self.callbacks=list(callbacks or [])
 
@@ -84,13 +87,11 @@ class Trainer:
         self.model.train()
         self.train_metrics.reset()
         for batch_idx,(X,y) in enumerate(self.data_loader):
-            X,y=X.to(self.device),y.to(self.device)
+            X,y=X.to(self.device,memory_format=self.memory_format),y.to(self.device)
             self.optimizer.zero_grad()
-            # TODO: AMP - wrap forward & loss in torch.autocast('cuda',dtype=torch.float16),
-            #   then use self.scaler.scale(loss).backward(), self.scaler.step(self.optimizer), self.scaler.update()
-            #   (use torch.amp, torch.cuda.amp is deprecated)
-            y_hat=self.model(X)
-            loss=self.criterion(y_hat,y)
+            with torch.autocast('cuda',dtype=torch.bfloat16,enabled=self.amp):
+                y_hat=self.model(X)
+                loss=self.criterion(y_hat,y)
             loss.backward()
             self.optimizer.step()
             if self.lr_scheduler is not None:
@@ -122,9 +123,10 @@ class Trainer:
         self.valid_metrics.reset()
         with torch.no_grad():
             for batch_idx,(X,y) in enumerate(self.valid_data_loader):
-                X,y=X.to(self.device),y.to(self.device)
-                y_hat=self.model(X)
-                loss=self.criterion(y_hat,y)
+                X,y=X.to(self.device,memory_format=self.memory_format),y.to(self.device)
+                with torch.autocast('cuda',dtype=torch.bfloat16,enabled=self.amp):
+                    y_hat=self.model(X)
+                    loss=self.criterion(y_hat,y)
                 n=X.shape[0]
                 self.valid_metrics.update('loss',loss.item(),n)
                 for metric in self.metric_ftns:
